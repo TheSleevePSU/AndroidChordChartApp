@@ -1,0 +1,8 @@
+# Auto-detect text files and normalize line endings
+* text=auto
+
+# Shell scripts must have LF or they break on Linux/Mac/Android CI
+gradlew text eol=lf
+
+# Batch files stay CRLF
+*.bat text eol=crlf
