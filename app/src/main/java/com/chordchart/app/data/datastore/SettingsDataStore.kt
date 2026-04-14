@@ -20,6 +20,7 @@ class SettingsDataStore(private val context: Context) {
 
     companion object {
         val KEY_DARK_MODE = booleanPreferencesKey("dark_mode")
+        val KEY_LABEL_FONT = floatPreferencesKey("label_font_sp")
         val KEY_MIN_FONT = floatPreferencesKey("min_font_sp")
         val KEY_MAX_FONT = floatPreferencesKey("max_font_sp")
         val KEY_FONT_CHOICE = stringPreferencesKey("font_choice")
@@ -31,6 +32,7 @@ class SettingsDataStore(private val context: Context) {
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
             isDarkMode = prefs[KEY_DARK_MODE] ?: false,
+            labelFontSizeSp = prefs[KEY_LABEL_FONT] ?: 14f,
             minFontSizeSp = prefs[KEY_MIN_FONT] ?: 12f,
             maxFontSizeSp = prefs[KEY_MAX_FONT] ?: 120f,
             fontChoice = runCatching {
@@ -48,6 +50,7 @@ class SettingsDataStore(private val context: Context) {
     suspend fun saveSettings(settings: AppSettings) {
         context.dataStore.edit { prefs ->
             prefs[KEY_DARK_MODE] = settings.isDarkMode
+            prefs[KEY_LABEL_FONT] = settings.labelFontSizeSp
             prefs[KEY_MIN_FONT] = settings.minFontSizeSp
             prefs[KEY_MAX_FONT] = settings.maxFontSizeSp
             prefs[KEY_FONT_CHOICE] = settings.fontChoice.name

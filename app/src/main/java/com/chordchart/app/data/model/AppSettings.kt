@@ -4,6 +4,7 @@ import androidx.compose.ui.text.font.FontFamily
 
 data class AppSettings(
     val isDarkMode: Boolean = false,
+    val labelFontSizeSp: Float = 14f,
     val minFontSizeSp: Float = 12f,
     val maxFontSizeSp: Float = 120f,
     val fontChoice: FontChoice = FontChoice.SYSTEM

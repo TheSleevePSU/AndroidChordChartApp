@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,9 +18,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chordchart.app.data.model.AppSettings
@@ -52,8 +55,9 @@ fun SettingsScreen(
                 title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = {
-                        // Validate and clamp: min must be < max
+                        // Clamp all font sizes to valid ranges before saving
                         val clamped = local.copy(
+                            labelFontSizeSp = local.labelFontSizeSp.coerceIn(10f, 30f),
                             minFontSizeSp = local.minFontSizeSp.coerceAtMost(local.maxFontSizeSp - 4f),
                             maxFontSizeSp = local.maxFontSizeSp.coerceAtLeast(local.minFontSizeSp + 4f)
                         )
@@ -92,30 +96,26 @@ fun SettingsScreen(
             // --- Font Size ---
             SectionLabel("Font Size")
 
-            Text(
-                text = "Minimum: ${local.minFontSizeSp.roundToInt()}sp",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Slider(
-                value = local.minFontSizeSp,
-                onValueChange = { local = local.copy(minFontSizeSp = it) },
-                valueRange = 8f..60f,
-                steps = 51
+            FontSizeField(
+                label = "Labels (title & sections)",
+                value = local.labelFontSizeSp,
+                onValueChange = { local = local.copy(labelFontSizeSp = it) }
             )
 
             Spacer(Modifier.height(8.dp))
 
-            Text(
-                text = "Maximum: ${local.maxFontSizeSp.roundToInt()}sp",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground
+            FontSizeField(
+                label = "Chords minimum",
+                value = local.minFontSizeSp,
+                onValueChange = { local = local.copy(minFontSizeSp = it) }
             )
-            Slider(
+
+            Spacer(Modifier.height(8.dp))
+
+            FontSizeField(
+                label = "Chords maximum",
                 value = local.maxFontSizeSp,
-                onValueChange = { local = local.copy(maxFontSizeSp = it) },
-                valueRange = 40f..200f,
-                steps = 159
+                onValueChange = { local = local.copy(maxFontSizeSp = it) }
             )
 
             Spacer(Modifier.height(24.dp))
@@ -144,6 +144,37 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(32.dp))
         }
+    }
+}
+
+/**
+ * A label + numeric text field row for entering a font size in sp.
+ * Tracks raw text locally so mid-edit state (e.g. "1" while typing "14")
+ * doesn't get clobbered. Only valid integer inputs update the parent value.
+ */
+@Composable
+private fun FontSizeField(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit
+) {
+    // Initialize from value once; don't reset on every recomposition
+    var text by remember { mutableStateOf(value.roundToInt().toString()) }
+
+    SettingRow(label = label) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { input ->
+                // Only allow digits, max 3 characters
+                val filtered = input.filter { it.isDigit() }.take(3)
+                text = filtered
+                filtered.toFloatOrNull()?.let { onValueChange(it) }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            suffix = { Text("sp") },
+            singleLine = true,
+            modifier = Modifier.width(90.dp)
+        )
     }
 }
 

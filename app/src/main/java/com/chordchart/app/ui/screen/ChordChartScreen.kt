@@ -53,18 +53,15 @@ fun ChordChartScreen(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(songs.size) {
-                // Tap left/right halves to navigate
+                // Tap zones: vertical center band only (25%–75% of height)
+                // Horizontal thirds: left → previous, middle → menu, right → next
                 detectTapGestures { offset ->
-                    if (songs.size <= 1) return@detectTapGestures
-                    // Avoid tapping the corner buttons (top-right, bottom-right)
-                    val isTopRight = offset.x > size.width * 0.75f && offset.y < size.height * 0.15f
-                    val isBottomRight = offset.x > size.width * 0.75f && offset.y > size.height * 0.85f
-                    if (isTopRight || isBottomRight) return@detectTapGestures
-
-                    if (offset.x > size.width / 2f) {
-                        vm.navigateNext()
-                    } else {
-                        vm.navigatePrevious()
+                    val inVerticalBand = offset.y in (size.height * 0.25f)..(size.height * 0.75f)
+                    if (!inVerticalBand) return@detectTapGestures
+                    when {
+                        offset.x < size.width / 3f -> { if (songs.size > 1) vm.navigatePrevious() }
+                        offset.x > size.width * 2f / 3f -> { if (songs.size > 1) vm.navigateNext() }
+                        else -> { /* center third — no action */ }
                     }
                 }
             }

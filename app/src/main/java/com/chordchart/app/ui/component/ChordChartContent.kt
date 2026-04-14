@@ -41,10 +41,12 @@ fun ChordChartContent(
 ) {
     val fontFamily = settings.fontChoice.toFontFamily()
 
-    var optimalFontSp by remember(song, settings.minFontSizeSp, settings.maxFontSizeSp, settings.fontChoice) {
+    val labelFontSizeSp = settings.labelFontSizeSp
+
+    var optimalFontSp by remember(song, settings.minFontSizeSp, settings.maxFontSizeSp, settings.fontChoice, labelFontSizeSp) {
         mutableFloatStateOf(settings.maxFontSizeSp)
     }
-    var needsScrolling by remember(song, settings.minFontSizeSp, settings.maxFontSizeSp, settings.fontChoice) {
+    var needsScrolling by remember(song, settings.minFontSizeSp, settings.maxFontSizeSp, settings.fontChoice, labelFontSizeSp) {
         mutableStateOf(false)
     }
 
@@ -52,8 +54,9 @@ fun ChordChartContent(
         val availableHeight = constraints.maxHeight
         val availableWidth = constraints.maxWidth
 
-        // Binary search for the optimal font size over 8 iterations
-        // 8 iterations gives < 0.5sp resolution across any range up to 200sp wide
+        // Binary search for the optimal chord font size over 8 iterations.
+        // Label (title + headings) font is fixed; only chord text grows/shrinks.
+        // 8 iterations gives < 0.5sp resolution across any range up to 200sp wide.
         var lo = settings.minFontSizeSp
         var hi = settings.maxFontSizeSp
         var bestFit = lo
@@ -62,7 +65,7 @@ fun ChordChartContent(
         repeat(8) {
             val mid = (lo + hi) / 2f
             val probe = subcompose("probe_$mid") {
-                ChordChartBody(song = song, fontSizeSp = mid, fontFamily = fontFamily)
+                ChordChartBody(song = song, fontSizeSp = mid, labelFontSizeSp = labelFontSizeSp, fontFamily = fontFamily)
             }.first()
             val measured = probe.measure(
                 Constraints(maxWidth = availableWidth, maxHeight = Int.MAX_VALUE)
@@ -89,6 +92,7 @@ fun ChordChartContent(
             ChordChartBody(
                 song = song,
                 fontSizeSp = optimalFontSp,
+                labelFontSizeSp = labelFontSizeSp,
                 fontFamily = fontFamily,
                 modifier = scrollMod
             )
@@ -105,33 +109,35 @@ fun ChordChartContent(
 private fun ChordChartBody(
     song: Song,
     fontSizeSp: Float,
+    labelFontSizeSp: Float,
     fontFamily: FontFamily,
     modifier: Modifier = Modifier
 ) {
-    val color = MaterialTheme.colorScheme.onBackground
-    val dividerColor = color.copy(alpha = 0.35f)
-    val baseStyle = TextStyle(fontSize = fontSizeSp.sp, fontFamily = fontFamily)
-    val titleStyle = baseStyle.copy(fontSize = (fontSizeSp * 1.2f).sp)
-    val headingStyle = baseStyle.copy(fontSize = (fontSizeSp * 0.75f).sp)
+    val chordColor = MaterialTheme.colorScheme.onBackground
+    val labelColor = chordColor.copy(alpha = 0.9f)
+    val dividerColor = chordColor.copy(alpha = 0.35f)
+    val chordStyle = TextStyle(fontSize = fontSizeSp.sp, fontFamily = fontFamily)
+    val titleStyle = TextStyle(fontSize = labelFontSizeSp.sp, fontFamily = fontFamily)
+    val headingStyle = TextStyle(fontSize = labelFontSizeSp.sp, fontFamily = fontFamily)
     val verticalPad = (fontSizeSp * 0.25f).dp.coerceAtLeast(4.dp)
     val dividerThickness = (fontSizeSp * 0.05f).dp.coerceAtLeast(1.dp)
 
     Column(modifier = modifier.fillMaxWidth()) {
 
-        // Song title
+        // Song title — fixed label font size
         Text(
             text = song.title,
             style = titleStyle,
-            color = color,
+            color = labelColor,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = verticalPad)
         )
 
         // Divider below title
-        HorizontalDivider(color = color, thickness = dividerThickness)
+        HorizontalDivider(color = chordColor, thickness = dividerThickness)
 
         song.sections.forEachIndexed { index, section ->
 
-            // Divider between sections (slightly lighter than the title divider)
+            // Divider between sections (lighter)
             if (index > 0) {
                 HorizontalDivider(
                     color = dividerColor,
@@ -140,12 +146,12 @@ private fun ChordChartBody(
                 )
             }
 
-            // Section heading (e.g. "Verse", "Chorus") — omitted if blank
+            // Section heading (e.g. "Verse", "Chorus") — fixed label font size, omitted if blank
             if (section.heading.isNotBlank()) {
                 Text(
                     text = section.heading,
                     style = headingStyle,
-                    color = color.copy(alpha = 0.65f),
+                    color = labelColor,
                     modifier = Modifier.padding(
                         start = 16.dp,
                         end = 16.dp,
@@ -155,11 +161,11 @@ private fun ChordChartBody(
                 )
             }
 
-            // Chord tokens — never split across lines
+            // Chord tokens — dynamic font size, pure color
             ChordLine(
                 chords = section.chords,
-                textStyle = baseStyle,
-                color = color
+                textStyle = chordStyle,
+                color = chordColor
             )
         }
     }
